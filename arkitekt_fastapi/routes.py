@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 
 from arkitekt_spec.actions import StateImplementationInput
 from arkitekt_spec.declare.agents.types import BoundApp
@@ -35,6 +35,7 @@ from arkitekt_fastapi.route_groups import (
     build_state_router,
     build_task_router,
 )
+from arkitekt_fastapi.settings import HandedSettings
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,7 @@ def configure_fastapi(
     app_context: object = None,
     bound_app: BoundApp | None = None,
     lifespan: bool = True,
+    settings: Mapping[str, str] | None = None,
 ) -> FastApiAgent:
     """Configure a FastAPI app with a refactored set of agent route groups.
 
@@ -301,11 +303,20 @@ def configure_fastapi(
             the source of one the app does not hold. Like the schema routes,
             they ask for no user.
         assets_path: Where the assets are served.
+        settings: The app's settings' values, for an app served without a bound app
+            (a runtime holds its own). Checked against the declared ones at start.
     """
     # Imported here: the sqlite retriever reads the protocol under this
     # package, so a module-level import would be circular.
     from arkitekt_fastapi.sql_lite.retriever import SQLLiteRetriever
     from arkitekt_fastapi.sql_lite.sink import SQLLiteSink
+
+    if settings is not None:
+        if bound_app is not None:
+            raise ValueError(
+                "settings= is for an app served on its own; its bound app holds its settings."
+            )
+        bound_app = HandedSettings(settings)
 
     agent: FastApiAgent = FastApiAgent(  # type: ignore
         app_registry=app_registry,

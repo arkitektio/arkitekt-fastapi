@@ -58,6 +58,7 @@ from arkitekt_fastapi.models import (
 )
 from arkitekt_fastapi.retriever.memory_retriever import MemoryRetriever
 from arkitekt_fastapi.retriever.protocol import StateRetriever
+from arkitekt_fastapi.settings import HandedSettings
 from arkitekt_fastapi.sink.backend import SinkAgentBackend
 from arkitekt_fastapi.sink.memory_sink import MemorySink
 from arkitekt_fastapi.sink.protocol import StateChange, StateSink
@@ -1051,6 +1052,8 @@ class FastApiAgent(BaseAgent):
         # Before anything is recorded: a doomed start is refused here, with the sink
         # initialised so the teardown that follows has something to close.
         self.app_registry.require_app_context(app_context, whose="This app")
+        if isinstance(self.bound_app, HandedSettings):
+            self.bound_app.resolve(self.app_registry)
         if isinstance(self.backend, SinkAgentBackend):
             # The session records what the agent implements and its states (the latter
             # exist only once started).
